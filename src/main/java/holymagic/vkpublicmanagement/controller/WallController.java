@@ -39,7 +39,7 @@ public class WallController {
     ) {
         wallParamValidator.validateCount(count);
         wallParamValidator.validateOffset(offset);
-        return ResponseEntity.ok(wallService.getPostsFromWall(count, offset));
+        return ResponseEntity.ok(wallService.getPosts(count, offset));
     }
 
     @GetMapping("/get/id/{id}")
@@ -57,13 +57,6 @@ public class WallController {
         return ResponseEntity.ok(wallService.getPostsWithNoLikes(count, offset));
     }
 
-    @GetMapping("/get/hashtags")
-    public ResponseEntity<List<String>> getHashtagsFromWall(
-            @RequestParam @NotBlank(message = "hashtag can't be empty") String hashtag
-    ) {
-        wallParamValidator.validateHashtag(hashtag);
-        return ResponseEntity.ok(wallService.getHashtagsFromWall(hashtag));
-    }
 
     @GetMapping("/search")
     public ResponseEntity<List<Post>> searchPostsOnWall(
@@ -73,14 +66,14 @@ public class WallController {
     ) {
         wallParamValidator.validateCount(count);
         wallParamValidator.validateOffset(offset);
-        return ResponseEntity.ok(wallService.searchPostsOnWall(query, count, offset));
+        return ResponseEntity.ok(wallService.searchPosts(query, count, offset));
     }
 
     @GetMapping("/search/all")
     public ResponseEntity<List<Post>> searchAllPostsOnWall(
             @RequestParam @NotBlank(message = "query can't be empty") String query
     ) {
-        return ResponseEntity.ok(wallService.searchAllPostsOnWall(query));
+        return ResponseEntity.ok(wallService.searchAllPosts(query));
     }
 
     @GetMapping("/photo/ids")
