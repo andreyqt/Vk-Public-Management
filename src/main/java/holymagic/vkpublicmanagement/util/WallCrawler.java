@@ -1,7 +1,6 @@
 package holymagic.vkpublicmanagement.util;
 
 import holymagic.vkpublicmanagement.model.wall.Post;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -12,13 +11,12 @@ import java.util.function.Consumer;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class WallIterator {
+public class WallCrawler {
 
     @Value("${get_wall_max_count}")
     private int maxCount;
 
-    private void traverse(Consumer<Post> postConsumer, int offset, int count,
+    public void traverse(Consumer<Post> postConsumer, int offset, int count,
                           BiFunction<Integer, Integer, List<Post>> pageFetcher) {
         int processed = 0;
         while (processed < count) {
@@ -32,6 +30,7 @@ public class WallIterator {
 
             posts.forEach(postConsumer);
             processed += posts.size();
+            offset += posts.size();
 
             if (posts.size() < requestCount) {
                 break;
@@ -39,7 +38,7 @@ public class WallIterator {
         }
     }
 
-    private void traverseAll(Consumer<Post> postConsumer, int offset,
+    public void traverseAll(Consumer<Post> postConsumer, int offset,
                              BiFunction<Integer, Integer, List<Post>> pageFetcher) {
         List<Post> posts;
         do {

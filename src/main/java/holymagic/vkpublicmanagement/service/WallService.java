@@ -1,12 +1,11 @@
 package holymagic.vkpublicmanagement.service;
 
-import holymagic.vkpublicmanagement.mapper.PostMapper;
 import holymagic.vkpublicmanagement.model.wall.Post;
 import holymagic.vkpublicmanagement.model.wall.attachment.Attachment;
 import holymagic.vkpublicmanagement.model.wall.attachment.Photo;
 import holymagic.vkpublicmanagement.model.wall.attachment.PhotoAttachment;
 import holymagic.vkpublicmanagement.util.UriManager;
-import holymagic.vkpublicmanagement.util.WallIterator;
+import holymagic.vkpublicmanagement.util.WallCrawler;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,10 +13,8 @@ import org.springframework.stereotype.Service;
 
 import java.net.URI;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -37,8 +34,7 @@ public class WallService {
 
     private final ExchangeService exchangeService;
     private final UriManager uriManager;
-    private final PostMapper postMapper;
-    private final WallIterator wallIterator;
+    private final WallCrawler wallCrawler;
 
     public List<Post> getPosts(int count, int offset) {
         URI uri = uriManager.provideGetFromWallUri(count, offset);
@@ -70,54 +66,37 @@ public class WallService {
     public Set<Long> getPhotoIds(int count, int offset) {
         Set<Long> photoIds = new LinkedHashSet<>();
         List<Post> posts = getPosts(count, offset);
-        extractPhotoIdsFromPosts(posts, photoIds);
+        for (Post post : posts) {
+            extractPhotoIdsFromPost(post, photoIds);
+        }
         log.info("got {} photosIds", photoIds.size());
         return photoIds;
     }
 
     public Set<Long> getAllPhotoIds() {
-        int offset = defaultOffset;
-        Set<Long> photoIds = getPhotoIds(maxCount, offset);
-        int size = photoIds.size();
-        offset += maxCount;
-        while (size >= maxCount / 2) {
-            Set<Long> newPhotoIds = getPhotoIds(maxCount, offset);
-            photoIds.addAll(newPhotoIds);
-            offset += maxCount;
-            size = newPhotoIds.size();
-            log.info("current size is {} and offset is {}", photoIds.size(), offset);
-        }
+        Set<Long> photoIds = new LinkedHashSet<>();
+
+        wallCrawler.traverseAll(
+                post -> extractPhotoIdsFromPost(post, photoIds),
+                defaultOffset,
+                this::getPosts
+        );
+
         log.info("got {} photoIds", photoIds.size());
         return photoIds;
     }
 
-    private void extractPhotoIdsFromPosts(List<Post> posts, Set<Long> photoIds) {
-        for (Post post : posts) {
-            List<Attachment> attachments = post.getAttachments();
-            for (Attachment attachment : attachments) {
-                if (attachment instanceof PhotoAttachment photoAttachment) {
-                    Photo photo = photoAttachment.getPhoto();
-                    photoIds.add(photo.getId());
-                }
+    private void extractPhotoIdsFromPost(Post post, Set<Long> photoIds) {
+        for (Attachment attachment : post.getAttachments()) {
+            if (attachment instanceof PhotoAttachment photoAttachment) {
+                Photo photo = photoAttachment.getPhoto();
+                photoIds.add(photo.getId());
             }
         }
     }
 
     public void traversePosts(Consumer<Post> postConsumer, int offset, int count) {
-        int processed = 0;
-        while (processed < count) {
-            int requestCount = Math.min(maxCount, count - processed);
-            List<Post> posts = getPosts(requestCount, offset);
-            if (posts.isEmpty()) {
-                break;
-            }
-            posts.forEach(postConsumer);
-            processed += posts.size();
-            offset += posts.size();
-            if (posts.size() < requestCount) {
-                break;
-            }
-        }
+        wallCrawler.traverse(postConsumer, offset, count, this::getPosts);
     }
 
     public void traversePosts(Consumer<Post> postConsumer) {
@@ -125,13 +104,9 @@ public class WallService {
     }
 
     public void traversePosts(Consumer<Post> postConsumer, int offset, String query) {
-        List<Post> posts;
-        do {
-            posts = searchPosts(query, maxCount, offset);
-            posts.forEach(postConsumer);
-            offset += maxCount;
-            log.info("found {} posts", posts.size());
-        } while (posts.size() == maxCount);
+        wallCrawler.traverseAll(postConsumer, offset,
+                (count, currentOffset) -> searchPosts(query, count, currentOffset)
+                );
     }
 
     public void traversePosts(Consumer<Post> postConsumer, String query) {
