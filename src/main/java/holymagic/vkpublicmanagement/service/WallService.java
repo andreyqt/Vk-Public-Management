@@ -1,6 +1,6 @@
 package holymagic.vkpublicmanagement.service;
 
-import holymagic.vkpublicmanagement.exception.EmptyResponseException;
+import holymagic.vkpublicmanagement.mapper.PostMapper;
 import holymagic.vkpublicmanagement.model.wall.Post;
 import holymagic.vkpublicmanagement.model.wall.attachment.Attachment;
 import holymagic.vkpublicmanagement.model.wall.attachment.Photo;
@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -37,10 +36,16 @@ public class WallService {
 
     private final ExchangeService exchangeService;
     private final UriManager uriManager;
+    private final PostMapper postMapper;
 
     public List<Post> getPosts(int count, int offset) {
         URI uri = uriManager.provideGetFromWallUri(count, offset);
         return exchangeService.getData(uri, WALL_RESPONSE_REF).getItems();
+    }
+
+    public Integer getNumberOfPosts() {
+        URI uri = uriManager.provideGetFromWallUri(1, defaultOffset);
+        return exchangeService.getData(uri, WALL_RESPONSE_REF).getCount();
     }
 
     public Post getPostById(String id) {

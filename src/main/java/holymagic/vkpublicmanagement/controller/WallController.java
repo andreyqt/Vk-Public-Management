@@ -42,6 +42,11 @@ public class WallController {
         return ResponseEntity.ok(wallService.getPosts(count, offset));
     }
 
+    @GetMapping("/get/count")
+    public ResponseEntity<Integer> getNumberOfPostsFromWall() {
+        return ResponseEntity.ok(wallService.getNumberOfPosts());
+    }
+
     @GetMapping("/get/id/{id}")
     public ResponseEntity<Post> getPostById(@PathVariable String id) {
         return ResponseEntity.ok(wallService.getPostById(id));
