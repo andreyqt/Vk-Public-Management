@@ -6,6 +6,7 @@ import holymagic.vkpublicmanagement.model.wall.attachment.Attachment;
 import holymagic.vkpublicmanagement.model.wall.attachment.Photo;
 import holymagic.vkpublicmanagement.model.wall.attachment.PhotoAttachment;
 import holymagic.vkpublicmanagement.util.UriManager;
+import holymagic.vkpublicmanagement.util.WallIterator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,6 +38,7 @@ public class WallService {
     private final ExchangeService exchangeService;
     private final UriManager uriManager;
     private final PostMapper postMapper;
+    private final WallIterator wallIterator;
 
     public List<Post> getPosts(int count, int offset) {
         URI uri = uriManager.provideGetFromWallUri(count, offset);
@@ -65,18 +67,6 @@ public class WallService {
         return result;
     }
 
-    public Map<Long, String> getPostsWithNoLikes(int count, int offset) {
-        Map<Long, String> result = new HashMap<>();
-        List<Post> response = getPosts(maxCount, offset);
-        extractPostsWithNoLikes(response, result);
-        while (result.size() < count || response.size() < maxCount) {
-            offset += 100;
-            response = getPosts(maxCount, offset);
-            extractPostsWithNoLikes(response, result);
-        }
-        return result;
-    }
-
     public Set<Long> getPhotoIds(int count, int offset) {
         Set<Long> photoIds = new LinkedHashSet<>();
         List<Post> posts = getPosts(count, offset);
@@ -99,15 +89,6 @@ public class WallService {
         }
         log.info("got {} photoIds", photoIds.size());
         return photoIds;
-    }
-
-    private void extractPostsWithNoLikes(List<Post> posts, Map<Long, String> result) {
-        for (Post post : posts) {
-            if (post.getLikes().getCount() == 0) {
-                result.put(post.getId(), post.getText());
-            }
-        }
-        log.info("extracted post ids, current size is {}", result.size());
     }
 
     private void extractPhotoIdsFromPosts(List<Post> posts, Set<Long> photoIds) {

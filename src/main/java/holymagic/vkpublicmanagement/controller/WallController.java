@@ -52,17 +52,6 @@ public class WallController {
         return ResponseEntity.ok(wallService.getPostById(id));
     }
 
-    @GetMapping("/get/unpopular")
-    public ResponseEntity<Map<Long, String>> getUnpopularPosts(
-            @RequestParam(required = false, defaultValue = "20") int count,
-            @RequestParam(required = false, defaultValue = "0") int offset
-    ) {
-        wallParamValidator.validateCountUnpopular(count);
-        wallParamValidator.validateOffset(offset);
-        return ResponseEntity.ok(wallService.getPostsWithNoLikes(count, offset));
-    }
-
-
     @GetMapping("/search")
     public ResponseEntity<List<Post>> searchPostsOnWall(
             @RequestParam @NotBlank(message = "query can't be empty") String query,
