@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @RestController
@@ -39,30 +38,17 @@ public class WallController {
     ) {
         wallParamValidator.validateCount(count);
         wallParamValidator.validateOffset(offset);
-        return ResponseEntity.ok(wallService.getPostsFromWall(count, offset));
+        return ResponseEntity.ok(wallService.getPosts(count, offset));
+    }
+
+    @GetMapping("/get/count")
+    public ResponseEntity<Integer> getNumberOfPostsFromWall() {
+        return ResponseEntity.ok(wallService.getNumberOfPosts());
     }
 
     @GetMapping("/get/id/{id}")
     public ResponseEntity<Post> getPostById(@PathVariable String id) {
         return ResponseEntity.ok(wallService.getPostById(id));
-    }
-
-    @GetMapping("/get/unpopular")
-    public ResponseEntity<Map<Long, String>> getUnpopularPosts(
-            @RequestParam(required = false, defaultValue = "20") int count,
-            @RequestParam(required = false, defaultValue = "0") int offset
-    ) {
-        wallParamValidator.validateCountUnpopular(count);
-        wallParamValidator.validateOffset(offset);
-        return ResponseEntity.ok(wallService.getPostsWithNoLikes(count, offset));
-    }
-
-    @GetMapping("/get/hashtags")
-    public ResponseEntity<List<String>> getHashtagsFromWall(
-            @RequestParam @NotBlank(message = "hashtag can't be empty") String hashtag
-    ) {
-        wallParamValidator.validateHashtag(hashtag);
-        return ResponseEntity.ok(wallService.getHashtagsFromWall(hashtag));
     }
 
     @GetMapping("/search")
@@ -73,14 +59,14 @@ public class WallController {
     ) {
         wallParamValidator.validateCount(count);
         wallParamValidator.validateOffset(offset);
-        return ResponseEntity.ok(wallService.searchPostsOnWall(query, count, offset));
+        return ResponseEntity.ok(wallService.searchPosts(query, count, offset));
     }
 
     @GetMapping("/search/all")
     public ResponseEntity<List<Post>> searchAllPostsOnWall(
             @RequestParam @NotBlank(message = "query can't be empty") String query
     ) {
-        return ResponseEntity.ok(wallService.searchAllPostsOnWall(query));
+        return ResponseEntity.ok(wallService.searchAllPosts(query));
     }
 
     @GetMapping("/photo/ids")
